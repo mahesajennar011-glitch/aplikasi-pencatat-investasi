@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catatan Investasi</title>
+<style>
+:root{--bg:#f2f6f5;--card:#fff;--ink:#14302b;--mute:#5d746f;--line:#d8e3e0;--acc:#0f766e;--gold:#a9710f;--neg:#b42318;--on:#fff;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1b19;--card:#172826;--ink:#e6f1ee;--mute:#93aba5;--line:#2a403c;--acc:#3ccfc0;--gold:#e0a93b;--neg:#ff8a7a;--on:#0f1b19}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:640px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(92px + env(safe-area-inset-bottom,0px))}
+h1{font:600 24px/1.2 Georgia,serif;margin:0 0 14px}
+h2{font:600 17px/1.3 Georgia,serif;margin:0 0 10px}
+.tab{display:none}.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.big{font:600 32px/1.1 Georgia,serif}
+.k{color:var(--mute);font-size:14px}.note{color:var(--mute);font-size:13px}
+.pos{color:var(--acc)}.neg{color:var(--neg)}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1 1 130px}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+input,select,textarea,button{font:inherit;color:inherit}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+button{padding:11px 16px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:var(--on);font-weight:600;min-height:44px}
+button.ghost{background:transparent;color:var(--acc)}button.sm{padding:4px 10px;min-height:32px;font-size:13px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.inst{border-top:1px solid var(--line);padding:12px 0}.inst:first-of-type{border-top:0}
+.msg{min-height:20px;font-size:14px;color:var(--acc);margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{padding:8px 4px;border-bottom:1px solid var(--line)}td.r{text-align:right}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;border:0;border-radius:0;background:transparent;color:var(--mute);min-height:56px;font-size:13px;font-weight:500}
+nav button.on{color:var(--acc);font-weight:700;box-shadow:inset 0 3px 0 var(--acc)}
+svg text{fill:var(--mute);font-size:10px}
+.gl{stroke:var(--line);stroke-width:1}.l-dep{stroke:var(--mute);fill:none;stroke-width:2;stroke-dasharray:5 3}.l-val{stroke:var(--acc);fill:none;stroke-width:2.5}.dot{fill:var(--acc)}
+.lg{display:flex;gap:16px;font-size:13px;color:var(--mute);margin-top:8px;flex-wrap:wrap}
+.lg i{display:inline-block;width:18px;height:0;border-top:3px solid var(--acc);vertical-align:middle;margin-right:6px}.lg i.d{border-top:2px dashed var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<section id="home" class="tab on">
+  <h1>Catatan Investasi</h1>
+  <div class="card"><div class="k">Nilai sekarang</div><div class="big" id="tNow">Rp0</div><div id="tGain" class="k"></div>
+    <div class="k" style="margin-top:10px">Total setoran: <strong id="tDep">Rp0</strong></div></div>
+  <div class="card"><h2>Per instrumen</h2><div id="insts"></div>
+    <p class="note">Isi "nilai sekarang" sesuai saldo di aplikasi investasi Anda agar untung/rugi akurat.</p></div>
+  <button id="bWeek" style="width:100%">Catat minggu ini (Rp10.000 + Rp10.000)</button>
+  <div class="msg" id="mHome" role="status"></div>
+</section>
+
+<section id="add" class="tab">
+  <h1>Catat setoran</h1>
+  <div class="card">
+    <div class="row">
+      <div><label for="fDate">Tanggal</label><input type="date" id="fDate"></div>
+      <div><label for="fInst">Instrumen</label><select id="fInst"><option value="pu">Reksa dana pasar uang</option><option value="em">Emas digital</option></select></div>
+      <div><label for="fAmt">Jumlah (Rp)</label><input type="number" id="fAmt" min="0" step="1000" value="10000" inputmode="numeric"></div>
+    </div>
+    <button id="bAdd" style="margin-top:12px;width:100%">Simpan setoran</button>
+    <div class="msg" id="mAdd" role="status"></div>
+  </div>
+  <div class="card"><h2>Riwayat</h2><table><tbody id="rows"></tbody></table><div id="empty" class="note">Belum ada catatan.</div></div>
+</section>
+
+<section id="graf" class="tab">
+  <h1>Grafik pertumbuhan</h1>
+  <div class="card"><div id="chart"></div>
+    <div class="lg"><span><i class="d"></i>Total setoran</span><span><i></i>Nilai investasi</span></div>
+    <p class="note" id="chartNote"></p></div>
+</section>
+
+<section id="set" class="tab">
+  <h1>Pengaturan</h1>
+  <div class="card"><h2>Pengingat mingguan</h2>
+    <div class="row"><div><label for="rDay">Hari</label><select id="rDay"><option value="2">Senin</option><option value="3">Selasa</option><option value="4">Rabu</option><option value="5">Kamis</option><option value="6">Jumat</option><option value="7" selected>Sabtu</option><option value="1">Minggu</option></select></div>
+    <div><label for="rTime">Jam</label><input type="time" id="rTime" value="09:00"></div></div>
+    <div class="row" style="margin-top:12px"><button id="rOn">Aktifkan pengingat</button><button id="rOff" class="ghost">Matikan</button></div>
+    <div class="msg" id="mRem" role="status"></div></div>
+  <div class="card"><h2>Cadangan data</h2>
+    <p class="note">Data tersimpan di HP ini dan hilang bila aplikasi dihapus. Salin cadangan dan simpan di catatan atau chat Anda sendiri.</p>
+    <textarea id="bk" rows="4" aria-label="Teks cadangan"></textarea>
+    <div class="row" style="margin-top:10px"><button id="bExp" class="ghost">Buat cadangan</button><button id="bImp" class="ghost">Pulihkan dari teks</button></div>
+    <div class="msg" id="mBk" role="status"></div></div>
+</section>
+</main>
+<nav aria-label="Menu"><button data-t="home" class="on">Beranda</button><button data-t="add">Catat</button><button data-t="graf">Grafik</button><button data-t="set">Pengaturan</button></nav>
+<script>
+(function(){
+var NAMES={pu:"Reksa dana pasar uang",em:"Emas digital"},KEY="catatan-investasi-v1";
+var S={entries:[],values:{pu:null,em:null},snaps:[],rem:null};
+try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(p&&p.entries){S=p;S.snaps=S.snaps||[];S.values=S.values||{pu:null,em:null};}}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function $(i){return document.getElementById(i);}
+function rp(n){return (n<0?"-":"")+"Rp"+Math.abs(Math.round(n)).toLocaleString("id-ID");}
+function sh(n){return n>=1e6?(n/1e6).toFixed(1).replace(".0","")+"jt":n>=1e3?Math.round(n/1e3)+"rb":String(Math.round(n));}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function T(d){return Date.parse(d+"T00:00:00");}
+function dep(k){return S.entries.filter(function(e){return e.inst===k}).reduce(function(a,e){return a+e.amt},0);}
+function val(k){return S.values[k]==null?dep(k):S.values[k];}
+function totals(){return {d:dep("pu")+dep("em"),v:val("pu")+val("em")};}
+function say(id,t){$(id).textContent=t;}
+function add(i,a,d){S.entries.push({id:Date.now()+Math.random(),inst:i,amt:a,date:d});}
+
+function home(){
+  var h="";["pu","em"].forEach(function(k){var d=dep(k),v=val(k),g=v-d,p=d?g/d*100:0;
+    h+='<div class="inst"><strong>'+NAMES[k]+'</strong><div class="k">Setoran '+rp(d)+'</div>'
+    +'<label for="v_'+k+'" style="margin-top:8px">Nilai sekarang (Rp)</label><input type="number" id="v_'+k+'" data-k="'+k+'" min="0" value="'+Math.round(v)+'" inputmode="numeric">'
+    +'<div class="'+(g>=0?"pos":"neg")+'" style="margin-top:6px">'+(g>=0?"+":"")+rp(g)+' ('+p.toFixed(2)+'%)</div></div>';});
+  $("insts").innerHTML=h;
+  [].forEach.call(document.querySelectorAll("#insts input"),function(i){i.addEventListener("change",function(){
+    var n=parseFloat(i.value);S.values[i.dataset.k]=isNaN(n)?null:n;
+    var t=totals(),d=today();S.snaps=S.snaps.filter(function(s){return s.d!==d;});S.snaps.push({d:d,v:t.v});
+    save();render();say("mHome","Nilai diperbarui.");});});
+  var t=totals(),g=t.v-t.d;
+  $("tNow").textContent=rp(t.v);$("tDep").textContent=rp(t.d);
+  $("tGain").innerHTML='<span class="'+(g>=0?"pos":"neg")+'">'+(g>=0?"+":"")+rp(g)+'</span> dari setoran';
+}
+function hist(){
+  var L=S.entries.slice().sort(function(a,b){return a.date<b.date?1:-1;});
+  $("rows").innerHTML=L.map(function(e){return '<tr><td>'+e.date+'<div class="k">'+NAMES[e.inst]+'</div></td><td class="r">'+rp(e.amt)+'</td><td class="r"><button class="ghost sm" data-id="'+e.id+'">Hapus</button></td></tr>';}).join("");
+  $("empty").style.display=L.length?"none":"block";
+  [].forEach.call(document.querySelectorAll("#rows button"),function(b){b.addEventListener("click",function(){
+    S.entries=S.entries.filter(function(e){return String(e.id)!==b.dataset.id;});save();render();say("mAdd","Catatan dihapus.");});});
+}
+function chart(){
+  var E=S.entries.slice().sort(function(a,b){return a.date<b.date?-1:1;}),SN=S.snaps.slice().sort(function(a,b){return a.d<b.d?-1:1;});
+  if(!E.length){$("chart").innerHTML='<p class="note">Belum ada data. Catat setoran pertama Anda.</p>';$("chartNote").textContent="";return;}
+  var t0=T(E[0].date),t1=Math.max(T(today()),T(E[E.length-1].date));
+  if(SN.length)t0=Math.min(t0,T(SN[0].d));
+  if(t1-t0<6048e5)t1=t0+6048e5;
+  var cum=0,D=[];E.forEach(function(e){var t=T(e.date);D.push([t,cum]);cum+=e.amt;D.push([t,cum]);});D.push([t1,cum]);
+  var V=SN.map(function(s){return [T(s.d),s.v];});if(V.length&&V[V.length-1][0]<t1)V.push([t1,totals().v]);
+  var mx=Math.max.apply(null,D.concat(V).map(function(p){return p[1];}))*1.1||1;
+  var L=44,R=352,Tp=10,B=168;
+  function X(t){return L+(t-t0)/(t1-t0)*(R-L);}function Y(v){return B-v/mx*(B-Tp);}
+  function path(a){return a.map(function(p,i){return (i?"L":"M")+X(p[0]).toFixed(1)+" "+Y(p[1]).toFixed(1);}).join(" ");}
+  var g="";[0,.5,1].forEach(function(f){var y=Y(mx*f);g+='<line class="gl" x1="'+L+'" x2="'+R+'" y1="'+y+'" y2="'+y+'"/><text x="'+(L-4)+'" y="'+(y+3)+'" text-anchor="end">'+sh(mx*f)+'</text>';});
+  var f=function(t){return new Date(t).toLocaleDateString("id-ID",{day:"numeric",month:"short"});};
+  var s='<svg viewBox="0 0 360 190" width="100%" role="img" aria-label="Grafik setoran dan nilai investasi">'+g
+   +'<text x="'+L+'" y="184">'+f(t0)+'</text><text x="'+R+'" y="184" text-anchor="end">'+f(t1)+'</text>'
+   +'<path class="l-dep" d="'+path(D)+'"/>'+(V.length?'<path class="l-val" d="'+path(V)+'"/>'+V.map(function(p){return '<circle class="dot" cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="3"/>';}).join(""):"")+'</svg>';
+  $("chart").innerHTML=s;
+  $("chartNote").textContent=V.length?"Titik hijau muncul setiap Anda memperbarui nilai di Beranda.":"Garis nilai investasi muncul setelah Anda mengisi nilai terbaru di Beranda.";
+}
+function render(){home();hist();chart();}
+
+[].forEach.call(document.querySelectorAll("nav button"),function(b){b.addEventListener("click",function(){
+  [].forEach.call(document.querySelectorAll(".tab"),function(t){t.classList.toggle("on",t.id===b.dataset.t);});
+  [].forEach.call(document.querySelectorAll("nav button"),function(x){x.classList.toggle("on",x===b);});window.scrollTo(0,0);});});
+$("fDate").value=today();
+$("bAdd").addEventListener("click",function(){var a=parseFloat($("fAmt").value);
+  if(!(a>0)){say("mAdd","Isi jumlah setoran lebih dari 0.");return;}
+  add($("fInst").value,a,$("fDate").value||today());save();render();say("mAdd","Setoran "+rp(a)+" disimpan.");});
+$("bWeek").addEventListener("click",function(){var d=today();add("pu",10000,d);add("em",10000,d);save();render();say("mHome","Setoran minggu ini tercatat.");});
+
+var LN=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications;
+if(S.rem){$("rDay").value=S.rem.wd;$("rTime").value=S.rem.time;if(S.rem.on)say("mRem","Pengingat aktif.");}
+$("rOn").addEventListener("click",async function(){
+  if(!LN){say("mRem","Pengingat hanya berfungsi di aplikasi Android.");return;}
+  try{
+    var pm=await LN.requestPermissions();
+    if(pm.display!=="granted"){say("mRem","Izin notifikasi ditolak. Aktifkan lewat Pengaturan HP > Aplikasi > Catatan Investasi > Notifikasi.");return;}
+    var wd=parseInt($("rDay").value,10),tm=$("rTime").value||"09:00",hm=tm.split(":");
+    await LN.cancel({notifications:[{id:1}]});
+    await LN.schedule({notifications:[{id:1,title:"Waktunya menabung",body:"Catat setoran mingguan Anda di Catatan Investasi.",schedule:{on:{weekday:wd,hour:parseInt(hm[0],10),minute:parseInt(hm[1],10)},allowWhileIdle:true}}]});
+    S.rem={on:true,wd:wd,time:tm};save();say("mRem","Pengingat aktif tiap "+$("rDay").selectedOptions[0].text+" pukul "+tm+".");
+  }catch(e){say("mRem","Gagal mengatur pengingat.");}
+});
+$("rOff").addEventListener("click",async function(){
+  try{if(LN)await LN.cancel({notifications:[{id:1}]});}catch(e){}
+  if(S.rem)S.rem.on=false;save();say("mRem","Pengingat dimatikan.");
+});
+$("bExp").addEventListener("click",function(){$("bk").value=JSON.stringify({entries:S.entries,values:S.values,snaps:S.snaps});
+  try{$("bk").select();document.execCommand("copy");}catch(e){}say("mBk","Cadangan dibuat. Salin teks di atas dan simpan.");});
+$("bImp").addEventListener("click",function(){
+  try{var p=JSON.parse($("bk").value);if(!p||!Array.isArray(p.entries))throw 0;
+    S.entries=p.entries;S.values=p.values||{pu:null,em:null};S.snaps=p.snaps||[];save();render();say("mBk","Data dipulihkan.");}
+  catch(e){say("mBk","Teks cadangan tidak valid.");}});
+render();
+})();
+</script>
+</body>
+</html>
