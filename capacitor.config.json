@@ -1,0 +1,8 @@
+{
+  "appId": "com.catatan.investasi",
+  "appName": "Catatan Investasi",
+  "webDir": "www",
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_notification", "iconColor": "#0F766E" }
+  }
+}
